@@ -37,7 +37,8 @@ struct Recorder : OpSink
     std::vector<std::string> apply(std::string const &ops_json, std::string const &summary, bool l) override
     {
         std::vector<std::string> keys;
-        for (auto const &op : json::parse(ops_json).as_array()) {
+        auto const parsed = json::parse(ops_json);
+        for (auto const &op : parsed.as_array()) {
             ops.push_back(op);
             summaries.push_back(summary);
             live.push_back(l);
@@ -260,7 +261,8 @@ struct BridgeSink : OpSink
         EXPECT_TRUE(keys) << (err ? err : "");
         std::vector<std::string> out;
         if (keys) {
-            for (auto const &k : json::parse(keys).as_array()) {
+            auto const parsed = json::parse(keys);
+            for (auto const &k : parsed.as_array()) {
                 out.emplace_back(k.as_string());
             }
         }
@@ -298,7 +300,7 @@ TEST(XtxpMuppet, EditsReachTheSession)
     std::string s = svg;
     xtxp_string_free(svg);
     EXPECT_NE(s.find("r=\"5\""), std::string::npos) << s;
-    EXPECT_NE(s.find("id=\"kite\" data-xtxp-node=\"" + *map.key(rect) + "\""), std::string::npos) << s;
+    EXPECT_NE(s.find("data-xtxp-node=\"" + *map.key(rect) + "\" id=\"kite\""), std::string::npos) << s;
     char *patches = xtxp_take_patches(b);
     EXPECT_STREQ(patches, "[]") << "own edits don't come back";
     xtxp_string_free(patches);

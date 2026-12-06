@@ -203,7 +203,8 @@ std::vector<std::string> Session::apply(std::string const &ops_json, std::string
         return {};
     }
     std::vector<std::string> out;
-    for (auto const &k : json::parse(take(keys)).as_array()) {
+    auto const parsed = json::parse(take(keys));
+    for (auto const &k : parsed.as_array()) {
         out.emplace_back(k.as_string());
     }
     if (_bar && !live) {

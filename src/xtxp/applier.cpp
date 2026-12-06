@@ -124,20 +124,30 @@ struct Pass
         // Place each wanted child after the one before it.
         XML::Node *prev = nullptr;
         for (auto n : want) {
+            // The first one goes before the first synced child, so unsynced
+            // leaders such as sodipodi:namedview stay where they are.
+            XML::Node *at = prev;
+            if (!prev) {
+                for (auto c = parent->firstChild(); c && !synced_child(*c); c = c->next()) {
+                    if (c != n) {
+                        at = c;
+                    }
+                }
+            }
             if (n->parent() != parent) {
                 if (n->parent()) {
                     GC::anchor(n);
                     n->parent()->removeChild(n);
-                    parent->addChild(n, prev);
+                    parent->addChild(n, at);
                     GC::release(n);
                 } else {
-                    parent->addChild(n, prev);
+                    parent->addChild(n, at);
                     if (created.count(n)) {
                         GC::release(n); // created here: the parent holds it now
                     }
                 }
             } else if (synced_before(n) != prev) {
-                parent->changeOrder(n, prev);
+                parent->changeOrder(n, at);
             }
             prev = n;
         }
