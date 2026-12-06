@@ -1,0 +1,47 @@
+diff --git a/src/seltrans.cpp b/src/seltrans.cpp
+index 8559ada..304c354 100644
+--- a/src/seltrans.cpp
++++ b/src/seltrans.cpp
+@@ -52,6 +52,8 @@
+ #include "ui/knot/knot.h"
+ #include "ui/tools/select-tool.h"
+ #include "ui/widget/events/canvas-event.h"
++#include "svg/svg.h"
++#include "xtxp/live.h" // Inkboard XTXP edition: stream drags
+ 
+ using Inkscape::DocumentUndo;
+ 
+@@ -392,6 +394,8 @@ void Inkscape::SelTrans::transform(Geom::Affine const &rel_affine, Geom::Point c
+ 
+             Geom::Affine const &prev_transform = _items_affines[i];
+             item.set_i2d_affine(prev_transform * affine);
++            // XTXP: watchers see the item move while it's dragged.
++            Inkscape::Xtxp::live_attr(item.getRepr(), "transform", sp_svg_transform_write(item.transform));
+             auto lpeitem = cast<SPLPEItem>(item.parent);
+             if (lpeitem && lpeitem->hasPathEffectRecursive()) {
+                 sp_lpe_item_update_patheffect(lpeitem, true, false);
+diff --git a/src/ui/tool/path-manipulator.cpp b/src/ui/tool/path-manipulator.cpp
+index c92c9c4..05f79ab 100644
+--- a/src/ui/tool/path-manipulator.cpp
++++ b/src/ui/tool/path-manipulator.cpp
+@@ -42,6 +42,8 @@
+ #include "ui/widget/events/canvas-event.h"
+ #include "path/splinefit/bezier-fit.h"
+ #include "xml/node-observer.h"
++#include "svg/svg.h"
++#include "xtxp/live.h" // Inkboard XTXP edition: stream drags
+ 
+ namespace Inkscape::UI {
+ 
+@@ -1618,8 +1620,11 @@ void PathManipulator::_setGeometry()
+             if (path->hasPathEffectRecursive()) {
+                 sp_lpe_item_update_patheffect(path, true, false);
+             }
++            // XTXP: watchers see the path change while its nodes are dragged.
++            Inkscape::Xtxp::live_attr(path->getRepr(), "inkscape:original-d", sp_svg_write_path(_spcurve.get_pathvector()));
+         } else {
+             path->setCurve(&_spcurve);
++            Inkscape::Xtxp::live_attr(path->getRepr(), "d", sp_svg_write_path(_spcurve.get_pathvector()));
+         }
+     }
+ }
