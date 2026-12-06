@@ -6,12 +6,12 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 command -v brew >/dev/null || { echo "Install Homebrew first: https://brew.sh" >&2; exit 1; }
 brew install cmake ninja ccache pkg-config boost bdw-gc double-conversion gsl gtkmm3 gspell \
     harfbuzz lcms2 libxslt libxml2 poppler potrace readline adwaita-icon-theme \
-    libsoup@2 cairomm@1.14 pangomm@2.46 libsigc++@2 glibmm@2.66 atkmm@2.28 libepoxy googletest
+    cairomm@1.14 pangomm@2.46 libsigc++@2 glibmm@2.66 atkmm@2.28 libepoxy googletest
 # The muppet needs rustup's toolchain (Homebrew's rust lacks rustup).
 if ! command -v rustup >/dev/null; then
     curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal
 fi
 . "$HOME/.cargo/env"
-export PKG_CONFIG_PATH="$(brew --prefix)/opt/libsoup@2/lib/pkgconfig:$(brew --prefix)/opt/libxml2/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+export PKG_CONFIG_PATH="$(brew --prefix)/opt/libxml2/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 XTXP_CMAKE_ARGS="-DCMAKE_PREFIX_PATH=$(brew --prefix) -DWITH_OPENMP=OFF ${XTXP_CMAKE_ARGS:-}" \
     "$here/scripts/build.sh" "$@"
