@@ -26,7 +26,7 @@ rand = "0.8"
 [dev-dependencies]
 xtxp-wire = { git = "https://github.com/xtxp-link/xtxp-rs", rev = "5b6ad49b56143603fbb1206965ca204718ccb34e", features = ["fake-host"] }
 tempfile = "3"
-cc = "1"
+tungstenite = { version = "0.27", default-features = false, features = ["handshake"] }
 
 [profile.release]
 debug = false

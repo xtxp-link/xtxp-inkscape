@@ -44,5 +44,12 @@ void add_actions_xtxp(InkscapeApplication *app)
 {
     if (auto gapp = app->gio_app()) {
         gapp->add_action("xtxp-open", sigc::ptr_fun(&open_dialog));
+        // inkscape --with-gui --actions="xtxp-open-address:http://127.0.0.1:8090/logo@main"
+        gapp->add_action_with_parameter("xtxp-open-address", Glib::VARIANT_TYPE_STRING,
+                                        [](Glib::VariantBase const &v) {
+                                            auto address =
+                                                Glib::VariantBase::cast_dynamic<Glib::Variant<Glib::ustring>>(v).get();
+                                            Inkscape::Xtxp::Session::open(address);
+                                        });
     }
 }
