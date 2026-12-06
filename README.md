@@ -62,3 +62,9 @@ Ctrl+Z undoes your own edits only; other people's edits are never in your undo h
     cd rust && cargo test          # the muppet: edits, patches, live follow, reconnect
     rust/c-smoke.sh                # the C interface
     ctest -R xtxp                  # in the Inkscape build: observer, applier, throttle, muppet round trip
+
+## License
+
+The Inkscape module and patches are GPL-2.0-or-later, like Inkscape (see
+LICENSE). The Rust muppet in `rust/` is MIT OR Apache-2.0, like the rest of
+XTXP.
