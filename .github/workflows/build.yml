@@ -1,0 +1,66 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo test
+        working-directory: rust
+      - run: rust/c-smoke.sh
+
+  linux:
+    needs: rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Inkscape build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache gettext libboost-dev libboost-filesystem-dev \
+            libboost-stacktrace-dev libdouble-conversion-dev libgc-dev libgsl-dev libgspell-1-dev \
+            libgtkmm-3.0-dev libharfbuzz-dev liblcms2-dev libpango1.0-dev libpoppler-glib-dev \
+            libpoppler-private-dev libpotrace-dev libreadline-dev libsigc++-2.0-dev libxml2-dev \
+            libxslt1-dev libcairo2-dev libgtest-dev libgmock-dev libjpeg-dev libpng-dev zlib1g-dev \
+            libepoxy-dev libfontconfig-dev libfreetype-dev xvfb
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: linux
+      - name: Build
+        env:
+          XTXP_CMAKE_ARGS: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DBUILD_TESTING=ON
+        run: scripts/build.sh
+      - name: Unit tests
+        run: |
+          cmake --build build/inkscape/build --target test_xtxp
+          cd build/inkscape/build && xvfb-run -a ctest -R xtxp --output-on-failure
+
+  macos:
+    needs: rust
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: macos
+      - name: Build
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          XTXP_CMAKE_ARGS: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        run: scripts/build-mac.sh
+      - name: Smoke run
+        run: build/inkscape/build/bin/inkscape --version
