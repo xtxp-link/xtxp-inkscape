@@ -11,7 +11,7 @@ brew install cmake ninja ccache pkg-config boost bdw-gc double-conversion gsl gt
 if ! command -v rustup >/dev/null; then
     curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal
 fi
-. "$HOME/.cargo/env"
-export PKG_CONFIG_PATH="$(brew --prefix)/opt/libxml2/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+export PKG_CONFIG_PATH="$(brew --prefix)/opt/libxml2/lib/pkgconfig:$(brew --prefix)/opt/libxslt/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
 XTXP_CMAKE_ARGS="-DCMAKE_PREFIX_PATH=$(brew --prefix) -DWITH_OPENMP=OFF ${XTXP_CMAKE_ARGS:-}" \
     "$here/scripts/build.sh" "$@"
