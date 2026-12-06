@@ -98,7 +98,7 @@
   `char *xtxp_snapshot(XtxpBridge *)`; `char *xtxp_apply_local(XtxpBridge *, const char *ops_json, const char *summary, int live, char **err)` (returns JSON array of new keys);
   `char *xtxp_take_patches(XtxpBridge *)`; `int xtxp_start_follow(XtxpBridge *, void (*on_change)(void *), void *user)`; `void xtxp_stop_follow(XtxpBridge *)`;
   `char *xtxp_status(XtxpBridge *)`; `int xtxp_set_paused(XtxpBridge *, int)`; `int xtxp_merge_now(XtxpBridge *, char **err)`; `int xtxp_add_remote(XtxpBridge *, const char *)`; `int xtxp_remove_remote(XtxpBridge *, const char *)`; `int xtxp_flush(XtxpBridge *)`; `void xtxp_string_free(char *)`.
-- [ ] Step 1: smoke.c opens a temp dir, `merge_now` is skipped; it seeds via `xtxp_apply_local` insert on an empty root… instead: test helper `xtxp_test_seed(XtxpBridge*, const char *svg)` behind feature `test-seed`; asserts snapshot non-empty, apply attr, take_patches returns `[]`.
+- [ ] Step 1: smoke.c opens a temp dir, seeds it with `xtxp_test_seed(XtxpBridge*, const char *svg)` (behind feature `test-seed`), asserts the snapshot contains `data-xtxp-node`, applies an `attr` op, and asserts `xtxp_take_patches` returns `[]`.
 - [ ] Step 2: FAIL, implement (catch_unwind at every boundary), PASS. Commit `C interface for Inkscape`.
 
 ### Task 6: Overlay build on Linux
