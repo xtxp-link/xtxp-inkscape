@@ -1,0 +1,36 @@
+diff --git a/share/ui/menus.ui b/share/ui/menus.ui
+index 408bbe0..ce89c62 100644
+--- a/share/ui/menus.ui
++++ b/share/ui/menus.ui
+@@ -20,6 +20,11 @@
+           <attribute name="action">win.document-open</attribute>
+           <attribute name="icon">document-open</attribute>
+         </item>
++        <item>
++          <attribute name="label" translatable="yes">Open _XTXP Document...</attribute>
++          <attribute name="action">app.xtxp-open</attribute>
++          <attribute name="icon">document-open</attribute>
++        </item>
+       </section>
+       <submenu id="recent-files">
+         <attribute name="label" translatable="yes">Open _Recent</attribute>
+diff --git a/src/inkscape-application.cpp b/src/inkscape-application.cpp
+index bf1d8ac..7394518 100644
+--- a/src/inkscape-application.cpp
++++ b/src/inkscape-application.cpp
+@@ -36,6 +36,7 @@
+  */
+ 
+ #include "inkscape-application.h"
++#include "xtxp/actions.h"                // Inkboard XTXP edition
+ #include "preferences.h"
+ 
+ #ifdef HAVE_CONFIG_H
+@@ -683,6 +684,7 @@ InkscapeApplication::InkscapeApplication()
+     add_actions_dialogs(this);              // actions to open dialogs
+     add_actions_effect(this);               // actions for Filters and Extensions
+     add_actions_element_a(this);            // actions for the SVG a (anchor) element
++    add_actions_xtxp(this);                 // File > Open XTXP Document
+     add_actions_element_image(this);        // actions for the SVG image element
+     add_actions_file(this);                 // actions for file handling
+     add_actions_hide_lock(this);            // actions for hiding/locking items.

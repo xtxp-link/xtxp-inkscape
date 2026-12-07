@@ -1,0 +1,171 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+# A tag vX.Y.Z… builds everything and publishes a pre-release with the builds
+# (or adds them to the release that tag was made with on GitHub).
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo test
+        working-directory: rust
+      - run: rust/c-smoke.sh
+
+  linux:
+    needs: rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Inkscape build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build ccache gettext libboost-dev libboost-filesystem-dev \
+            libboost-stacktrace-dev libdouble-conversion-dev libgc-dev libgsl-dev libgspell-1-dev \
+            libgtkmm-3.0-dev libharfbuzz-dev liblcms2-dev libpango1.0-dev libpoppler-glib-dev \
+            libpoppler-private-dev libpotrace-dev libreadline-dev libsigc++-2.0-dev libxml2-dev \
+            libxslt1-dev libcairo2-dev libgtest-dev libgmock-dev libjpeg-dev libpng-dev zlib1g-dev \
+            libepoxy-dev libfontconfig-dev libfreetype-dev xvfb
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: linux
+      - name: Build
+        env:
+          XTXP_CMAKE_ARGS: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DBUILD_TESTING=ON
+        run: scripts/build.sh
+      - name: Unit tests
+        run: |
+          cmake --build build/inkscape/build --target test_xtxp
+          cd build/inkscape/build && xvfb-run -a ctest -R xtxp --output-on-failure
+      - name: Package
+        run: scripts/package.sh inkboard-xtxp-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/inkboard-xtxp-linux-x86_64.tar.gz
+
+  macos:
+    needs: rust
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: macos
+      - name: Build
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          XTXP_CMAKE_ARGS: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        run: scripts/build-mac.sh
+      - name: Smoke run
+        run: build/inkscape/build/bin/inkscape --version
+      - name: Package
+        run: |
+          scripts/package.sh inkboard-xtxp-macos-arm64
+          dist/inkboard-xtxp-macos-arm64/inkboard --version
+      - name: App, signed and notarized when the Apple secrets are set
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          version=0.0.0
+          case "$GITHUB_REF_NAME" in v[0-9]*) version=${GITHUB_REF_NAME#v}; version=${version%%-*} ;; esac
+          scripts/macos-app.sh dist/inkboard-xtxp-macos-arm64 "$version" inkboard-xtxp-macos-arm64
+          hdiutil attach -nobrowse -mountpoint /tmp/inkboard dist/inkboard-xtxp-macos-arm64.dmg
+          "/tmp/inkboard/Inkboard XTXP.app/Contents/MacOS/inkscape" --version
+          codesign -dv --verbose=2 "/tmp/inkboard/Inkboard XTXP.app" 2>&1 | grep -E "Authority|TeamIdentifier|Signature|flags" || true
+          hdiutil detach /tmp/inkboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/inkboard-xtxp-macos-arm64.dmg
+
+  windows:
+    needs: rust
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git zip patch
+          # Inkscape's buildtools/msys2installdeps.sh, minus what this build turns off.
+          pacboy: >-
+            toolchain:p cmake:p ninja:p rust:p
+            double-conversion:p gc:p gsl:p libxslt:p boost:p gtk3:p gtkmm3:p
+            poppler-data:p potrace:p libcdr:p libvisio:p libwpg:p aspell:p aspell-en:p gspell:p
+            libheif:p gtksourceview4:p libjxl:p
+            python:p python-lxml:p python-numpy:p python-pillow:p python-six:p python-cairo:p
+            python-cssselect:p python-webencodings:p python-tinycss2:p python-gobject:p
+            python-coverage:p python-pyserial:p python-packaging:p python-zstandard:p scour:p
+            python-appdirs:p python-msgpack:p python-cachecontrol:p python-idna:p python-urllib3:p
+            python-chardet:p python-certifi:p python-requests:p python-beautifulsoup4:p python-filelock:p
+      - name: Build
+        env:
+          XTXP_CMAKE_ARGS: -DENABLE_POPPLER=OFF -DENABLE_POPPLER_CAIRO=OFF
+        run: scripts/build.sh
+      - name: Package
+        run: scripts/package.sh inkboard-xtxp-windows-x86_64
+      - name: Smoke run
+        run: dist/inkboard-xtxp-windows-x86_64/bin/inkscape.com --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/inkboard-xtxp-windows-x86_64.zip
+
+  release:
+    # Linux and macOS must build; Windows is attached when it builds.
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') && !cancelled() &&
+      needs.linux.result == 'success' && needs.macos.result == 'success'
+    needs: [linux, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir dist
+          for f in artifacts/*; do
+            base=$(basename "$f")
+            cp "$f" "dist/${base/inkboard-xtxp-/inkboard-xtxp-$TAG-}"
+          done
+          ls -la dist
+          # The release may already exist (made on GitHub with this tag): add the builds to it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --prerelease --verify-tag \
+              --title "Inkboard XTXP edition $TAG" --notes-file docs/release-notes.md
+          fi

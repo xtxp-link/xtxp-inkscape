@@ -1,0 +1,32 @@
+[package]
+name = "xtxp-inkscape-core"
+version = "0.0.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "The XTXP muppet for Inkboard XTXP edition: the Android app's session and live follow, with edits keyed by node and remote changes as patches, behind a C interface."
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+name = "xtxp_inkscape_core"
+
+[features]
+test-seed = []
+
+[dependencies]
+# The Android app's muppet: session, pending list, remotes, live follow.
+# Pinned so Inkscape, the phone and the CLI agree on Xmesh.
+xtxp-mobile = { git = "https://github.com/xtxp-link/xtxp-android", rev = "46a5ba101b7116e808baafc255fd16f5a5f37af1" }
+xmesh = { git = "https://github.com/xtxp-link/xtxp-rs", rev = "5b6ad49b56143603fbb1206965ca204718ccb34e" }
+xtxp-wire = { git = "https://github.com/xtxp-link/xtxp-rs", rev = "5b6ad49b56143603fbb1206965ca204718ccb34e" }
+yrs = "0.28.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.8"
+
+[dev-dependencies]
+xtxp-wire = { git = "https://github.com/xtxp-link/xtxp-rs", rev = "5b6ad49b56143603fbb1206965ca204718ccb34e", features = ["fake-host"] }
+tempfile = "3"
+tungstenite = { version = "0.27", default-features = false, features = ["handshake"] }
+
+[profile.release]
+debug = false

@@ -1,0 +1,33 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 85b2d39..1ad72b5 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -325,6 +325,7 @@ add_subdirectory(ui)
+ add_subdirectory(util)
+ add_subdirectory(widgets)
+ add_subdirectory(xml)
++add_subdirectory(xtxp)  # Inkboard XTXP edition
+ 
+ # Directories containing lists files that describe building internal libraries
+ add_subdirectory(3rdparty)
+@@ -428,6 +429,8 @@ target_link_libraries(inkscape_base
+         ${INKSCAPE_LIBS}
+   )
+ target_include_directories(inkscape_base INTERFACE ${2Geom_INCLUDE_DIRS})
++# The XTXP muppet (Inkboard XTXP edition)
++target_link_libraries(inkscape_base PUBLIC ${XTXP_LINK_LIBS})
+ 
+ # Link inkscape and inkview against inkscape_base
+ target_link_libraries(inkscape inkscape_base)
+diff --git a/testfiles/CMakeLists.txt b/testfiles/CMakeLists.txt
+index 7883f16..189cf92 100644
+--- a/testfiles/CMakeLists.txt
++++ b/testfiles/CMakeLists.txt
+@@ -58,6 +58,7 @@ if(${CMAKE_SIZEOF_VOID_P} EQUAL 8)
+ endif()
+ 
+ set(TEST_SOURCES
++    xtxp-test
+     actions-svg-processing
+     async_channel-test
+     async_funclog-test
