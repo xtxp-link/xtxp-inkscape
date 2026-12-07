@@ -12,6 +12,7 @@
 #include <memory>
 #include <sigc++/connection.h>
 #include <string>
+#include <map>
 #include <thread>
 
 #include "xtxp/live.h"
@@ -50,6 +51,10 @@ public:
 
     std::vector<std::string> apply(std::string const &ops_json, std::string const &summary, bool live) override;
     void live_attr(XML::Node *node, char const *name, std::string const &value);
+    /** After a commit, sends the real value of each attribute streamed live
+     *  that the commit didn't write: Inkscape may store a dragged rect as
+     *  x/y and drop the transform it streamed, for instance. */
+    void settle_live();
 
     // The bar's controls.
     struct Remote
@@ -93,6 +98,8 @@ private:
     sigc::connection _flush_timer;
     sigc::connection _zoom;
     sigc::connection _destroyed;
+    sigc::connection _commit;
+    std::map<std::pair<std::string, std::string>, std::string> _live_sent; // (key, name) -> value
 };
 
 } // namespace Inkscape::Xtxp

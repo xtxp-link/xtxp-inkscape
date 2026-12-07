@@ -170,6 +170,7 @@ void Session::show()
         _bar->show_all();
     }
     _destroyed = _doc->connectDestroy([this] { delete this; });
+    _commit = _doc->connectCommit([this] { settle_live(); });
     _flush_timer = Glib::signal_timeout().connect_seconds(
         [this] {
             xtxp_flush(_bridge);
@@ -187,6 +188,7 @@ void Session::close()
 {
     _flush_timer.disconnect();
     _zoom.disconnect();
+    _commit.disconnect();
     _destroyed.disconnect();
     _observer.detach();
     if (_doc) {
@@ -243,6 +245,33 @@ void Session::live_attr(XML::Node *node, char const *name, std::string const &va
     json::array ops;
     ops.emplace_back(json::object{{"op", "attr"}, {"node", *k}, {"name", name}, {"value", value}});
     apply(json::serialize(ops), attr_summary(*node, name), true);
+    _live_sent[{*k, name}] = value;
+}
+
+void Session::settle_live()
+{
+    if (_live_sent.empty()) {
+        return;
+    }
+    json::array ops;
+    for (auto const &[at, sent] : _live_sent) {
+        auto node = _map.node(at.first);
+        if (!node) {
+            continue; // gone; its removal was sent
+        }
+        auto actual = node->attribute(at.second.c_str());
+        if (actual && sent == actual) {
+            continue;
+        }
+        ops.emplace_back(json::object{{"op", "attr"},
+                                      {"node", at.first},
+                                      {"name", at.second},
+                                      {"value", actual ? json::value(actual) : json::value(nullptr)}});
+    }
+    _live_sent.clear();
+    if (!ops.empty()) {
+        apply(json::serialize(ops), "Finished a drag", false);
+    }
 }
 
 Session::Status Session::status() const

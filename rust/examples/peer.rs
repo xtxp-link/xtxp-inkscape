@@ -3,11 +3,16 @@
 //!
 //!   peer ADDRESS show                 the drawing as canonical SVG
 //!   peer ADDRESS set ID NAME VALUE    sets an attribute on the element with id=ID
+//!                                     (or with that node key, like 0:244)
+//!   peer ADDRESS unset ID NAME        removes an attribute
 //!   peer ADDRESS add PARENT_ID XML    appends XML to the element with id=PARENT_ID
 
 use xtxp_inkscape_core::{Bridge, LocalOp};
 
 fn key(svg: &str, id: &str) -> String {
+    if id.contains(':') {
+        return id.to_string(); // already a node key, like 0:244
+    }
     let at = svg.find(&format!("id=\"{id}\"")).unwrap_or_else(|| panic!("no element with id={id}"));
     let start = svg[..at].rfind('<').unwrap();
     let tag = &svg[start..at + svg[at..].find('>').unwrap()];
@@ -30,6 +35,11 @@ fn main() {
                 false,
             )
             .unwrap();
+            b.merge_now().unwrap();
+        }
+        "unset" => {
+            b.apply_local(&[LocalOp::Attr { node: key(&svg, &args[2]), name: args[3].clone(), value: None }], "peer", false)
+                .unwrap();
             b.merge_now().unwrap();
         }
         "add" => {
