@@ -4,7 +4,8 @@ on:
   push:
   workflow_dispatch:
 
-# A tag vX.Y.Z… builds everything and publishes a pre-release with the builds.
+# A tag vX.Y.Z… builds everything and publishes a pre-release with the builds
+# (or adds them to the release that tag was made with on GitHub).
 
 concurrency:
   group: build-${{ github.ref }}
@@ -145,5 +146,10 @@ jobs:
             cp "$f" "dist/${base/inkboard-xtxp-/inkboard-xtxp-$TAG-}"
           done
           ls -la dist
-          gh release create "$TAG" dist/* --prerelease --verify-tag \
-            --title "Inkboard XTXP edition $TAG" --notes-file docs/release-notes.md
+          # The release may already exist (made on GitHub with this tag): add the builds to it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --prerelease --verify-tag \
+              --title "Inkboard XTXP edition $TAG" --notes-file docs/release-notes.md
+          fi
