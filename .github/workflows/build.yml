@@ -100,7 +100,7 @@ jobs:
           pacboy: >-
             toolchain:p cmake:p ninja:p rust:p
             double-conversion:p gc:p gsl:p libxslt:p boost:p gtk3:p gtkmm3:p
-            potrace:p libcdr:p libvisio:p libwpg:p aspell:p aspell-en:p gspell:p
+            poppler-data:p potrace:p libcdr:p libvisio:p libwpg:p aspell:p aspell-en:p gspell:p
             libheif:p gtksourceview4:p libjxl:p
             python:p python-lxml:p python-numpy:p python-pillow:p python-six:p python-cairo:p
             python-cssselect:p python-webencodings:p python-tinycss2:p python-gobject:p
