@@ -8,7 +8,7 @@ First alpha of Inkboard XTXP edition: Inkscape 1.4 as a live XTXP client.
 
 **Downloads**
 - `linux-x86_64.tar.gz`: unpack and run `./inkboard`. Needs the GTK 3 libraries of Ubuntu 24.04 or similar (see README.txt inside).
-- `macos-arm64.tar.gz`: Apple silicon. Needs the Homebrew libraries listed in README.txt. Not signed: run `xattr -dr com.apple.quarantine inkboard-xtxp-*` once after unpacking. PDF import is off.
+- `macos-arm64.dmg`: Apple silicon. Open it and drag Inkboard XTXP to Applications. Signed and notarized by Apple. Still needs the Homebrew libraries listed in README.txt (inside the app, under Contents/Resources). PDF import is off.
 - `windows-x86_64.zip` (when present): self-contained; run `bin\inkscape.exe`. Not signed. PDF import is off.
 
 **Known limits**

@@ -22,8 +22,10 @@ This alpha is not self-contained. It uses the system's GTK libraries:
     brew install boost bdw-gc double-conversion gsl gtkmm3 gspell harfbuzz lcms2 \
       libxslt libxml2 potrace readline adwaita-icon-theme cairomm@1.14 pangomm@2.46 \
       libsigc++@2 glibmm@2.66 atkmm@2.28 libepoxy
-    The download isn't signed. After unpacking, run once:
-      xattr -dr com.apple.quarantine inkboard-xtxp-*
+    The macOS download is a signed, notarized .dmg: drag Inkboard XTXP to
+    Applications. To open a document straight away from Terminal:
+      "/Applications/Inkboard XTXP.app/Contents/MacOS/inkscape" --with-gui \
+        --actions=xtxp-open-address:https://HOST/d/DOC@main
     PDF import is off in the macOS build.
 
 Source, issues and licence (GPL-2.0-or-later): https://github.com/xtxp-link/xtxp-inkscape

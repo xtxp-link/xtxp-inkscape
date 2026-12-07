@@ -76,10 +76,26 @@ jobs:
         run: |
           scripts/package.sh inkboard-xtxp-macos-arm64
           dist/inkboard-xtxp-macos-arm64/inkboard --version
+      - name: App, signed and notarized when the Apple secrets are set
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          version=0.0.0
+          case "$GITHUB_REF_NAME" in v[0-9]*) version=${GITHUB_REF_NAME#v}; version=${version%%-*} ;; esac
+          scripts/macos-app.sh dist/inkboard-xtxp-macos-arm64 "$version" inkboard-xtxp-macos-arm64
+          hdiutil attach -nobrowse -mountpoint /tmp/inkboard dist/inkboard-xtxp-macos-arm64.dmg
+          "/tmp/inkboard/Inkboard XTXP.app/Contents/MacOS/inkscape" --version
+          codesign -dv --verbose=2 "/tmp/inkboard/Inkboard XTXP.app" 2>&1 | grep -E "Authority|TeamIdentifier|Signature|flags" || true
+          hdiutil detach /tmp/inkboard
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: dist/inkboard-xtxp-macos-arm64.tar.gz
+          path: dist/inkboard-xtxp-macos-arm64.dmg
 
   windows:
     needs: rust
