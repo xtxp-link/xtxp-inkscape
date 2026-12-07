@@ -110,10 +110,10 @@ jobs:
         env:
           XTXP_CMAKE_ARGS: -DENABLE_POPPLER=OFF -DENABLE_POPPLER_CAIRO=OFF
         run: scripts/build.sh
-      - name: Smoke run
-        run: build/inkscape/build/bin/inkscape.com --version
       - name: Package
         run: scripts/package.sh inkboard-xtxp-windows-x86_64
+      - name: Smoke run
+        run: dist/inkboard-xtxp-windows-x86_64/bin/inkscape.com --version
       - uses: actions/upload-artifact@v4
         with:
           name: windows
