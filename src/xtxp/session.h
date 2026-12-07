@@ -91,6 +91,7 @@ private:
     std::atomic<bool> _busy{false};
     std::string _fetch_error;
     sigc::connection _flush_timer;
+    sigc::connection _zoom;
     sigc::connection _destroyed;
 };
 

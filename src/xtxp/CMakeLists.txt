@@ -34,6 +34,10 @@ endif()
 set(XTXP_LINK_LIBS "${XTXP_CORE_LIB}")
 if(APPLE)
     list(APPEND XTXP_LINK_LIBS "-framework Security" "-framework CoreFoundation")
+elseif(WIN32)
+    # What Rust's std, tokio and rustls need on windows-gnu.
+    list(APPEND XTXP_LINK_LIBS ws2_32 userenv bcrypt ntdll advapi32 crypt32 secur32 ncrypt
+         ole32 oleaut32 shell32 synchronization iphlpapi dbghelp)
 elseif(UNIX)
     list(APPEND XTXP_LINK_LIBS dl pthread m)
 endif()

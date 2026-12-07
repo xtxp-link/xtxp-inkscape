@@ -145,8 +145,25 @@ void Session::show()
 
     auto app = InkscapeApplication::instance();
     app->document_add(_doc);
-    _window = app->window_open(_doc);
+    // Take over the blank window Inkscape starts with, as File > Open does.
+    auto blank = app->get_active_window();
+    auto old = blank ? blank->get_document() : nullptr;
+    if (old && old != _doc && old->getVirgin() && !old->getDocumentFilename() &&
+        !old->isModifiedSinceSave()) {
+        app->document_swap(blank, _doc);
+        app->document_close(old);
+        _window = blank;
+    } else {
+        _window = app->window_open(_doc);
+    }
     if (_window) {
+        // Fit the drawing once the canvas has its size.
+        _zoom = Glib::signal_timeout().connect(
+            [w = _window] {
+                w->activate_action("canvas-zoom-page");
+                return false;
+            },
+            1000);
         _bar = Gtk::make_managed<Bar>(*this);
         auto dtw = _window->get_desktop_widget();
         dtw->pack_end(*_bar, false, true); // packed last at the end: on top
@@ -156,6 +173,9 @@ void Session::show()
     _flush_timer = Glib::signal_timeout().connect_seconds(
         [this] {
             xtxp_flush(_bridge);
+            if (_bar) {
+                _bar->refresh(); // the connected dot changes without edits
+            }
             return true;
         },
         2);
@@ -166,6 +186,7 @@ void Session::show()
 void Session::close()
 {
     _flush_timer.disconnect();
+    _zoom.disconnect();
     _destroyed.disconnect();
     _observer.detach();
     if (_doc) {
